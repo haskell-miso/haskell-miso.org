@@ -29,4 +29,6 @@ exclude = [
   '^https://fonts\.(googleapis|gstatic)\.com/?$',
   # A client-side route in the fragment, not an anchor.
   '^https://matrix\.to/',
+  # Times out or refuses connections from GitHub Actions runners.
+  '^https://gitlab\.haskell\.org/',
 ]
