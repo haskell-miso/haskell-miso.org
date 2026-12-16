@@ -146,6 +146,7 @@ catalogue =
       , example "servant-miso-router" "🧭" "A servant router for miso." Nothing
       , example "servant-miso-client" "📬" "A servant-client interpretation for miso." Nothing
       , example "try-miso" "🥡" "Try miso in the browser." (Just "https://try.haskell-miso.org/")
+      , Example "htc" "🔎" "HTC, the Haskell typechecker, with a miso web app for walking through its typing derivations." Nothing "https://gitlab.haskell.org/Ei30metry/haskell/-/tree/wip/pat-con-check-givens"
       ]
     )
   , ( ExCatNative
