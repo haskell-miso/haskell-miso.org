@@ -3,6 +3,9 @@
 
   inputs = {
     miso.url = "github:dmjio/miso";
+    # The GitHub mirror of gitlab.haskell.org/haskell-wasm/ghc-wasm-meta, at
+    # the same commit miso pins: CI runners time out on gitlab.haskell.org.
+    miso.inputs.ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/358ea50b8496a69da6ce375c0c58bc049dbcb92d";
   };
 
   outputs = inputs:
