@@ -523,6 +523,7 @@ timeline ctx =
             , dlink (docsPage "fragments") "Fragment"
             , dlink (docsPage "context") "Context"
             , dlink (nativePage "dual-thread") "Dual Thread"
+            , dlink (docsPage "cli") "MicroHs"
             ]
         ]
     ]
