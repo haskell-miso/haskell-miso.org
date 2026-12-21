@@ -135,7 +135,7 @@ catalogue =
       , example "highlight.js" "✨" "highlight.js syntax highlighting." (Just "https://highlightjs.haskell-miso.org/")
       , example "mathjax" "🔣" "MathJax typesetting." (Just "https://mathjax.haskell-miso.org/")
       , example "tiptap" "📝" "The TipTap rich-text editor." (Just "https://tiptap.haskell-miso.org/")
-      , example "supabase-miso" "🟢" "Supabase bindings." Nothing
+      , example "supabase-miso" "🟢" "Supabase bindings." (Just "https://supabase.haskell-miso.org/")
       , example "miso-diagrams" "📐" "Draw diagrams with miso." (Just "https://diagrams.haskell-miso.org/")
       ]
     )
