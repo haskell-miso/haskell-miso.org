@@ -31,7 +31,7 @@ overview = DocPage
   , pageKeywords = [ "cli", "miso", "microhs", "mhs", "mcabal", "install", "download", "commands", "emscripten", "emcc" ]
   , pageBody =
     [ lead
-      [ c "miso", " is one binary that creates, builds, runs and serves miso applications. It has ", a "https://github.com/augustss/MicroHs" "MicroHs", " (", c "mhs", ") and ", a "https://github.com/augustss/MicroCabal" "MicroCabal", " (", c "mcabal", ") built in, so there is no GHC to install: a project is a ", c "miso.yml", ", and its packages come from Hackage." ]
+      [ c "miso", " is one binary that creates, builds, runs and serves miso applications. It has ", a "https://github.com/augustss/MicroHs" "MicroHs", " (", c "mhs", ") and ", a "https://github.com/augustss/MicroCabal" "MicroCabal", " (", c "mcabal", ") built in, so there is no GHC to install: a project is a ", c "miso.yml", ", and its packages come from Hackage. Its website, ", a "https://cli.haskell-miso.org" "cli.haskell-miso.org", ", shows it at work." ]
     , h2 "Install"
     , para [ "On Linux and macOS (Intel and Apple Silicon), and on Windows in an ", a "https://www.msys2.org" "MSYS2", " shell:" ]
     , shCopy "cli-install" """
