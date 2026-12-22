@@ -98,7 +98,8 @@ installCmds = \case
 installNote :: Toolchain -> View Ctx () Term TermAction
 installNote = \case
   MicroHs -> vfrag
-    [ "The miso CLI: one binary with MicroHs inside, no GHC. Browser builds need "
+    [ H.a_ [ P.href_ "https://cli.haskell-miso.org", P.target_ "_blank", P.rel_ "noopener" ] [ "The miso CLI" ]
+    , ": one binary with MicroHs inside, no GHC. Browser builds need "
     , H.a_ [ P.href_ "https://emscripten.org", P.target_ "_blank", P.rel_ "noopener" ] [ "emscripten" ]
     , "."
     ]
