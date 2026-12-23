@@ -39,7 +39,7 @@ overview = DocPage
       """
     , para
       [ "The installer downloads the release for your OS and architecture from ", a "https://github.com/haskell-miso/cli/releases" "haskell-miso/cli", ", checks its sha256, unpacks it in ", c "~/.miso", " (or ", c "$MISO_HOME", "), and offers to add ", c "~/.miso/bin", " to your ", c "PATH", ". It shows what it will do and asks first; ", c "sh -s -- --yes", " takes the defaults, and ", c "--no-modify-path", " leaves your shell's startup files alone. ", c "MISO_VERSION=v0.1.0", " installs a given release." ]
-    , para [ "With nix, the release is a flake package: ", c "nix profile install github:haskell-miso/cli#release", "." ]
+    , para [ "With nix, the release is a flake package: ", c "nix profile install github:haskell-miso/cli#miso", "." ]
     , h2 "Your first app"
     , shCopy "cli-start" """
       $ miso doctor

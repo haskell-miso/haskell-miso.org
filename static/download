@@ -100,18 +100,18 @@ trap 'rm -rf "$tmp"' EXIT
 printf '\n%smiso%s: build miso apps with MicroHs (%s)\n\n' "$bold$magenta" "$reset" "$system"
 
 #############################################################################
-# NixOS: miso comes from its flake (#release: the release, from nix/release.json)
+# NixOS: miso comes from its flake (#miso: the release, from nix/release.json)
 
 nixos=
 if [ "$os" = linux ] && { [ -e /etc/NIXOS ] || grep -qs '^ID=nixos' /etc/os-release; }; then nixos=1; fi
 # (--yes installs in $MISO_HOME anyway, as does a reinstall or miso upgrade)
 if [ -n "$nixos" ] && [ -z "$yes" ] && [ ! -e "$home/bin/miso" ]; then
   note "This is NixOS: install miso with nix, from https://github.com/$repo"
-  printf '\n    %snix profile install github:%s#release%s    %s# the release, prebuilt%s\n' \
+  printf '\n    %snix profile install github:%s#miso%s    %s# the release, prebuilt%s\n' \
     "$bold" "$repo" "$reset" "$dim" "$reset"
-  printf '    %snix profile install github:%s%s            %s# or built from source%s\n' \
+  printf '    %snix profile install github:%s%s         %s# or built from source%s\n' \
     "$bold" "$repo" "$reset" "$dim" "$reset"
-  printf '\n  In a flake: the input github:%s, and its packages.<system>.release.\n' "$repo"
+  printf '\n  In a flake: the input github:%s, and its packages.<system>.miso.\n' "$repo"
   printf '  (To install in %s anyway: curl -fsSL https://haskell-miso.org/download | sh -s -- --yes)\n' "$home"
   exit 0
 fi
