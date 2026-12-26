@@ -1531,7 +1531,7 @@ javascriptEdsl = DocPage
   , pageGroup = Platform
   , pageTitle = "JavaScript EDSL & FFI"
   , pageBlurb = "Miso.DSL for jsaddle-style interop, marshalling with ToJSVal / FromJSVal, and the js quasi-quoter."
-  , pageKeywords = [ "DSL", "jsg", "!", "#", "ToJSVal", "FromJSVal", "QuasiQuotes", "js", "inline javascript", "FFI", "Miso.FFI" ]
+  , pageKeywords = [ "DSL", "jsg", "!", "#", "new", "new_", "freeCallback", "ToJSVal", "FromJSVal", "QuasiQuotes", "js", "inline javascript", "FFI", "Miso.FFI" ]
   , pageBody =
     [ lead [ c "Miso.DSL", " provides a JavaScript DSL inspired by ", a "https://hackage.haskell.org/package/jsaddle" "jsaddle", " for interacting with the browser from Haskell. It works identically on the WASM and JS backends." ]
     , h2 "Key operators"
@@ -1540,6 +1540,8 @@ javascriptEdsl = DocPage
       , ("(#)",  [ "method call: ", c "obj # \"method\" $ args", " calls ", c "obj.method(args)" ])
       , ("jsg",  [ "access a global JS variable by name" ])
       , ("jsgf", [ "call a global JS function by name with arguments" ])
+      , ("new",  [ "call a JS constructor with arguments: ", c "new constructor args", " is ", c "new constructor(args)" ])
+      , ("new_", [ "call a JS constructor with no arguments: ", c "new_ (jsg \"Date\")", " (", c "new constructor []", " is ambiguous)" ])
       ]
     , hs """
       -- Read document.body.children.length
@@ -1580,7 +1582,7 @@ javascriptEdsl = DocPage
       """
     , para [ "Haskell variables referenced inside the quoter must be in scope at the splice site; the compiler reports an error if a ", c "${name}", " has no binding." ]
     , h2 "Miso.FFI"
-    , para [ c "Miso.FFI", " collects typed wrappers for common browser calls: ", c "consoleLog", ", ", c "getElementById", ", ", c "focus", ", ", c "windowInnerWidth", ", ", c "addEventListener", ", callbacks (", c "asyncCallback", "), ", c "fetch", ", ", c "scrollIntoView", ", ", c "requestFullscreen", " and more. Mutable JS collections live in ", c "Miso.Data.Array", ", ", c "Miso.Data.Map", " and ", c "Miso.Data.Set", "." ]
+    , para [ c "Miso.FFI", " collects typed wrappers for common browser calls: ", c "consoleLog", ", ", c "getElementById", ", ", c "focus", ", ", c "windowInnerWidth", ", ", c "addEventListener", ", callbacks (", c "asyncCallback", ", freed with ", c "freeCallback", "), ", c "fetch", ", ", c "scrollIntoView", ", ", c "requestFullscreen", " and more. Mutable JS collections live in ", c "Miso.Data.Array", ", ", c "Miso.Data.Map", " and ", c "Miso.Data.Set", "." ]
     ]
   }
 -----------------------------------------------------------------------------
@@ -1644,13 +1646,14 @@ misoString = DocPage
   , pageGroup = Platform
   , pageTitle = "MisoString"
   , pageBlurb = "miso's canonical string type: JSString on the client, Text on the server, and how to convert."
-  , pageKeywords = [ "MisoString", "ms", "toMisoString", "fromMisoString", "JSString", "Text", "misoString", "QuasiQuoter" ]
+  , pageKeywords = [ "MisoString", "ms", "toMisoString", "fromMisoString", "JSString", "textToJSString", "textFromJSString", "Text", "misoString", "QuasiQuoter" ]
   , pageBody =
     [ lead [ c "MisoString", " is miso's canonical string type, chosen to minimise copying between the Haskell and JavaScript heaps." ]
     , ul
       [ [ b "JS / WASM backends", " — ", c "MisoString", " is ", c "JSString", ", a direct reference to a JavaScript string; no marshalling cost when passing to the DOM or FFI." ]
       , [ b "Server / vanilla GHC", " (", c "-fssr", ") — ", c "MisoString", " is ", c "Data.Text", "." ]
       ]
+    , para [ "On the client ", c "Miso.String", " also exports ", c "JSString", " itself, with ", c "textToJSString", " and ", c "textFromJSString", " to convert to and from ", c "Text", "." ]
     , para [ "Use ", c "MisoString", " anywhere you would otherwise reach for ", c "String", " or ", c "Text", " in a miso application. See ", c "Miso.String", " for the full API (it re-exports the underlying module wholesale)." ]
     , h2 "Converting to MisoString"
     , para [ c "ms", " (shorthand for ", c "toMisoString", ") converts any type with a ", c "ToMisoString", " instance:" ]
