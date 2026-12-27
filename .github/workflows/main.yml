@@ -79,19 +79,18 @@ jobs:
           report=${report//$'\n'/'%0A'}
           echo "::error title=Broken links::${report}"
 
-  # The same site built with MicroHs (mhs) instead of GHC
+  # The client built with MicroHs (mhs) instead of GHC, by the miso CLI:
+  # setup-miso installs the CLI (and emscripten, for the browser target of
+  # miso.yml) and runs `miso build`. No nix and no GHC. Does not block
+  # deploy, which ships the GHC WebAssembly build of the job above.
   build-mhs:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - uses: cachix/install-nix-action@v31
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build using MicroHs
-        run: make mhs
+      - name: Build using the miso CLI (MicroHs)
+        uses: haskell-miso/setup-miso@v1
 
   deploy:
     if: github.ref == 'refs/heads/new-site'

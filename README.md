@@ -69,12 +69,12 @@ The generator also writes <a href="https://llmstxt.org"><code>llms.txt</code></a
 <td width="33%" valign="top">
 <img src=".github/readme/icons/live.svg" width="30" height="30" alt=""><br>
 <b>Live docs</b><br>
-Docs pages run their examples next to their source. <code>bun scripts/check-demos.ts</code> verifies that the source on the page is exactly the code that executes (see <code>shared/Site/Demos.hs</code>).
+Docs pages run their examples next to their source, and the sections of the front page open to theirs. <code>bun scripts/check-demos.ts</code> verifies that the source on the page is exactly the code that executes (see <code>shared/Site/Demos.hs</code> and <code>shared/Site/Home.hs</code>).
 </td>
 <td width="33%" valign="top">
 <img src=".github/readme/icons/shield.svg" width="30" height="30" alt=""><br>
 <b>Checked in CI</b><br>
-Every pull request runs the demo check, a MicroHs build, and a <a href="https://lychee.cli.rs">lychee</a> check of the built site's links, pages, assets and <code>#anchors</code>. The live site is checked weekly too, and failures open a <code>broken-links</code> issue.
+Every pull request runs the demo check, a MicroHs build with the <a href="https://github.com/haskell-miso/setup-miso">miso CLI</a>, and a <a href="https://lychee.cli.rs">lychee</a> check of the built site's links, pages, assets and <code>#anchors</code>. The live site is checked weekly too, and failures open a <code>broken-links</code> issue.
 </td>
 </tr>
 </table>
@@ -127,6 +127,7 @@ make serve    # http://localhost:8080
 | `make repl`  | the WASM GHCi, in the browser                                      |
 | `make js`    | build the client with GHC's JavaScript backend instead of WASM     |
 | `make mhs`   | build the client with MicroHs (WebAssembly through emscripten)     |
+| `miso build` | the same build with the [miso CLI](https://cli.haskell-miso.org) (`miso.yml`), without nix |
 | `make clean` | remove `dist-newstyle`, `public`, `.mcabal` and `.emcache`         |
 
 > [!TIP]
