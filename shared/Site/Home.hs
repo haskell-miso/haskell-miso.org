@@ -1,7 +1,15 @@
 -----------------------------------------------------------------------------
--- | The landing page. The hero logo is its own component so that pointer
--- movement only re-renders that subtree; the counter demo is a real,
--- running miso component mounted with @(+>)@.
+-- | The landing page.
+--
+-- The page shows miso rather than describing it: the hero is a running
+-- program next to its source, with the model, update, view loop traced
+-- under it as you click; one component is drawn on three screens; the
+-- examples are played in place. Each section is headed by its own type
+-- signature, and the interactive ones open to the code that runs them.
+--
+-- The code between @-- >>> name@ and @-- <<< name@ is shown on the page as
+-- @nameSource@; @bun scripts/check-demos.ts@ checks that the two are the
+-- same, as it does for "Site.Demos".
 module Site.Home
   ( homePage
   ) where
@@ -10,7 +18,7 @@ import           Miso
 import           Miso.JSON (FromJSON (..), withObject, (.:))
 import           Miso.Navigator (copyClipboard)
 import           Control.Concurrent (threadDelay)
-import           Data.Maybe (isJust)
+import           Data.Maybe (isJust, isNothing)
 import qualified Miso.CSS as CSS
 import qualified Miso.Html.Element as H
 import qualified Miso.Html.Event as E
@@ -19,6 +27,8 @@ import           Miso.Lens
 import           Miso.String (MisoString, ms)
 import qualified Miso.String as MS
 -----------------------------------------------------------------------------
+import           Site.Bowl
+import           Site.Examples (Example (..), catalogue)
 import           Site.I18n
 import           Site.Icons
 import           Site.Logo
@@ -34,14 +44,47 @@ homePage = (component () navigate view) { useContext = True }
     view () = vcontext $ \ctx ->
       H.div_ [ P.class_ "home" ]
         [ hero ctx
+        , targets ctx
         , pillars ctx
-        , tweetSection ctx
-        , codeSection ctx
         , features ctx
+        , arcadeSection ctx
         , timeline ctx
         , aiSection ctx
-        , ecosystem ctx
         ]
+-----------------------------------------------------------------------------
+-- | The head of a section: its type signature, a title, a line of prose
+-- and, when the section has source to show, a drawer with that source.
+sectionHead
+  :: Ctx
+  -> MisoString
+  -- ^ the type signature of the section
+  -> Maybe MisoString
+  -- ^ the source the drawer opens to
+  -> [View Ctx props model action]
+  -- ^ title
+  -> [View Ctx props model action]
+  -- ^ subtitle
+  -> View Ctx props model action
+sectionHead ctx sig source title subtitle =
+  vfrag
+    [ H.div_ [ P.class_ "section-head" ]
+        [ H.p_ [ P.class_ "sig" ] [ H.code_ [] [ text sig ] ]
+        , H.h2_ [] title
+        , H.p_ [] subtitle
+        ]
+    , case source of
+        Nothing  -> vfrag []
+        Just src ->
+          H.details_ [ P.class_ "source" ]
+            [ H.summary_ []
+                [ H.span_ [ P.class_ "source-lambda", P.aria_ "hidden" "true" ] [ "λ" ]
+                , t ctx SourceToggle
+                ]
+            , haskell src
+            ]
+    ]
+-----------------------------------------------------------------------------
+-- Hero: the pitch on one side, a running program on the other -------------
 -----------------------------------------------------------------------------
 hero :: Ctx -> View Ctx () () Nav
 hero ctx =
@@ -56,28 +99,159 @@ hero ctx =
         , H.div_ [ P.classes_ [ "hero-blob", "hero-blob-b" ] ] []
         ]
     , H.div_ [ P.class_ "hero-inner" ]
-        [ "hero-logo" +> heroLogo
-        , H.p_ [ P.class_ "hero-eyebrow" ] [ "🍜 ", t ctx HeroEyebrow, " 🍜" ]
-        , "hero-stars" +> heroStars
-        , H.h1_ [ P.class_ "hero-title" ] [ t ctx HeroTitle ]
-        , H.p_ [ P.class_ "hero-subtitle" ] [ t ctx HeroSubtitle ]
-        , H.div_ [ P.class_ "hero-actions" ]
-            [ H.a_
-                [ P.classes_ [ "btn", "btn-primary" ]
-                , P.href_ (routeHref Docs)
-                , E.onClickPrevent (Go Docs)
+        [ H.div_ [ P.class_ "hero-text" ]
+            [ "hero-logo" +> heroLogo
+            , H.p_ [ P.class_ "hero-eyebrow" ] [ t ctx HeroEyebrow ]
+            , "hero-stars" +> heroStars
+            , H.h1_ [ P.class_ "hero-title" ] [ t ctx HeroTitle ]
+            , H.p_ [ P.class_ "hero-subtitle" ] [ t ctx HeroSubtitle ]
+            , H.div_ [ P.class_ "hero-actions" ]
+                [ H.a_
+                    [ P.classes_ [ "btn", "btn-primary" ]
+                    , P.href_ (routeHref Docs)
+                    , E.onClickPrevent (Go Docs)
+                    ]
+                    [ t ctx HeroGetStarted, H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
+                , H.a_
+                    [ P.classes_ [ "btn", "btn-ghost" ]
+                    , P.href_ "https://github.com/dmjio/miso"
+                    , P.target_ "_blank", P.rel_ "noopener"
+                    ]
+                    [ iconGitHub, t ctx HeroGitHub ]
                 ]
-                [ t ctx HeroGetStarted, H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
-            , H.a_
-                [ P.classes_ [ "btn", "btn-ghost" ]
-                , P.href_ "https://github.com/dmjio/miso"
-                , P.target_ "_blank", P.rel_ "noopener"
-                ]
-                [ iconGitHub, t ctx HeroGitHub ]
+            , "hero-terminal" +> heroTerminal
             ]
-        , "hero-terminal" +> heroTerminal
+        , program ctx
         ]
     ]
+-----------------------------------------------------------------------------
+-- | The program of the hero: the source of a counter, the counter itself,
+-- and under it the loop that every click goes round.
+program :: Ctx -> View Ctx () () Nav
+program ctx =
+  H.div_ [ P.class_ "hero-program" ]
+    [ H.div_ [ P.class_ "program" ]
+        [ H.div_ [ P.class_ "code-pane" ]
+            [ H.div_ [ P.class_ "code-pane-bar" ]
+                [ H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] []
+                , H.span_ [ P.class_ "code-pane-title" ] [ "Main.hs" ]
+                ]
+            , haskell counterSource
+            ]
+        , H.div_ [ P.class_ "program-run" ]
+            [ H.span_ [ P.class_ "demo-badge" ] [ H.span_ [ P.class_ "demo-dot" ] [], t ctx CodeLive ]
+            , "counter-demo" +> counterDemo
+            ]
+        ]
+    , H.p_ [ P.class_ "program-note" ]
+        [ t ctx HeroProgramNote, " "
+        , H.a_ [ P.href_ "https://try.haskell-miso.org", P.target_ "_blank", P.rel_ "noopener" ]
+            [ t ctx HeroPlayground, H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
+        ]
+    ]
+-----------------------------------------------------------------------------
+counterSource :: MisoString
+counterSource = """
+  import Miso
+    ( Component, Effect, View, component
+    , vfrag, text, startApp, defaultEvents
+    )
+  import Miso.Lens (this, (+=), (-=), (.=))
+  import Miso.String (ms)
+  import Miso.Html.Element (button_)
+  import Miso.Html.Event (onClick)
+
+  data Action = Add | Subtract | Reset
+
+  counter
+    :: Component context props Int Action
+  counter = component m u v
+    where
+      m :: Int
+      m = 0
+
+      u :: Action
+        -> Effect context props Int Action
+      u = \\case
+        Add      -> this += 1
+        Subtract -> this -= 1
+        Reset    -> this .= 0
+
+      v :: Int
+        -> View context props Int Action
+      v n = vfrag
+        [ button_ [ onClick Subtract ] [ "−" ]
+        , text (ms n)
+        , button_ [ onClick Add ] [ "+" ]
+        , button_ [ onClick Reset ] [ "reset" ]
+        ]
+
+  main :: IO ()
+  main = startApp defaultEvents counter
+  """
+-----------------------------------------------------------------------------
+data CounterAction = Add | Subtract | Reset
+  deriving (Show, Eq)
+-----------------------------------------------------------------------------
+-- | The counter, with what the last trip round the loop did: the action
+-- and the count before it. The tick restarts the trace's animation.
+data Loop
+  = Loop
+  { _loopCount :: Int
+  , _loopLast  :: Maybe (CounterAction, Int)
+  , _loopTick  :: Int
+  } deriving (Show, Eq)
+-----------------------------------------------------------------------------
+counterDemo :: Component Ctx () Loop CounterAction
+counterDemo = (component (Loop 0 Nothing 0) update view) { useContext = True }
+  where
+    update action = this %= turn action
+
+    turn :: CounterAction -> Loop -> Loop
+    turn action (Loop n _ tick) = Loop (run action n) (Just (action, n)) (tick + 1)
+
+    run :: CounterAction -> Int -> Int
+    run = \case
+      Add      -> (+ 1)
+      Subtract -> subtract 1
+      Reset    -> const 0
+
+    -- what the update of the source above runs for an action
+    clause :: CounterAction -> MisoString
+    clause = \case
+      Add      -> "this += 1"
+      Subtract -> "this -= 1"
+      Reset    -> "this .= 0"
+
+    view (Loop n prev tick) = vcontext $ \ctx ->
+      H.div_ [ P.class_ "loop-demo" ]
+        [ H.div_ [ P.class_ "counter" ]
+            [ H.button_ [ P.class_ "counter-btn", P.type_ "button", E.onClick Subtract, P.aria_ "label" "decrement" ] [ "−" ]
+            , H.span_ [ P.class_ "counter-value" ] [ text (ms n) ]
+            , H.button_ [ P.class_ "counter-btn", P.type_ "button", E.onClick Add, P.aria_ "label" "increment" ] [ "+" ]
+            , H.button_ [ P.class_ "counter-reset", P.type_ "button", E.onClick Reset ] [ "reset" ]
+            ]
+          -- keyed on the tick: every action mounts a new list, which plays
+          -- the stages' animation from the start
+        , H.ol_
+            [ P.classList_ [ ("loop", True), ("idle", isNothing prev) ]
+            , key_ ("loop-" <> ms tick)
+            , P.aria_ "label" (translate ctx LoopLabel)
+            ]
+            [ stage "action" (maybe "…" (ms . show . fst) prev)
+            , stage "update" (maybe "…" (clause . fst) prev)
+            , stage "model" (maybe (ms n) (\(_, was) -> ms was <> " → " <> ms n) prev)
+            , stage "view" ("text " <> ms (show (show n)))
+            ]
+        , H.p_ [ P.class_ "loop-hint" ] [ t ctx (if isNothing prev then LoopHint else LoopDone) ]
+        ]
+
+    stage :: MisoString -> MisoString -> View Ctx () Loop CounterAction
+    stage label value =
+      H.li_ [ P.class_ "loop-stage" ]
+        [ H.span_ [ P.class_ "loop-label" ] [ text label ]
+        , H.code_ [ P.class_ "loop-value" ] [ text value ]
+        ]
 -----------------------------------------------------------------------------
 -- The getting-started terminal: MicroHs (the miso CLI) or GHC (nix), with a
 -- copy-to-clipboard button for the commands of the tab shown --------------
@@ -377,136 +551,358 @@ desktopPillar = (component Nothing update view) { useContext = True }
       Just False -> [ "pillar-shake-a" ]
       Just True  -> [ "pillar-shake-b" ]
 -----------------------------------------------------------------------------
--- Code section ------------------------------------------------------------------
 -----------------------------------------------------------------------------
-codeSection :: Ctx -> View Ctx () () Nav
-codeSection ctx =
-  H.section_ [ P.class_ "code-section" ]
-    [ H.div_ [ P.class_ "section-head" ]
-        [ H.h2_ [] [ t ctx CodeTitle, " 🍜" ]
-        , H.p_ [] [ t ctx CodeSubtitle ]
-        ]
-    , H.div_ [ P.class_ "code-split" ]
-        [ H.div_ [ P.class_ "code-pane" ]
-            [ H.div_ [ P.class_ "code-pane-bar" ]
-                [ H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] []
-                , H.span_ [ P.class_ "code-pane-title" ] [ "Main.hs" ]
-                ]
-            , haskell counterSource
-            ]
-        , H.div_ [ P.class_ "demo-pane" ]
-            [ H.span_ [ P.class_ "demo-badge" ] [ H.span_ [ P.class_ "demo-dot" ] [], t ctx CodeLive ]
-            , "counter-demo" +> counterDemo
-            ]
-        ]
+-- One component, every screen ------------------------------------------------
+-----------------------------------------------------------------------------
+targets :: Ctx -> View Ctx () () Nav
+targets ctx =
+  H.section_ [ P.class_ "targets" ]
+    [ sectionHead ctx "order :: Component Ctx () [Topping] OrderAction" (Just orderSource)
+        [ t ctx TargetsTitle ] [ t ctx TargetsSubtitle ]
+    , "order-demo" +> order
+    , lynxQuote
     ]
 -----------------------------------------------------------------------------
-counterSource :: MisoString
-counterSource = """
-  import Miso
-    ( Component, Effect, View, component
-    , vfrag, text, startApp, defaultEvents
-    )
-  import Miso.Lens (this, (+=), (-=))
-  import Miso.String (ms)
-  import Miso.Html.Element (button_)
-  import Miso.Html.Event (onClick)
-
-  data Action = Add | Subtract
-
-  counter
-    :: Component context props Int Action
-  counter = component m u v
-    where
-      m :: Int
-      m = 0
-
-      u :: Action
-        -> Effect context props Int Action
-      u = \\case
-        Add      -> this += 1
-        Subtract -> this -= 1
-
-      v :: Int
-        -> View context props Int Action
-      v n = vfrag
-        [ button_ [ onClick Subtract ] [ "−" ]
-        , text (ms n)
-        , button_ [ onClick Add ] [ "+" ]
-        ]
-
-  main :: IO ()
-  main = startApp defaultEvents counter
-  """
------------------------------------------------------------------------------
-data CounterAction = Add | Subtract | ResetCounter
+data Screen = Browser | Phone | Desktop
   deriving (Show, Eq)
 -----------------------------------------------------------------------------
-counterDemo :: Component Ctx () Int CounterAction
-counterDemo = component 0 update view
-  where
-    update = \case
-      Add          -> this += 1
-      Subtract     -> this -= 1
-      ResetCounter -> this .= 0
+-- >>> order
+data OrderAction = Toggle Topping
 
-    view n =
-      H.div_ [ P.class_ "counter" ]
-        [ H.button_ [ P.class_ "counter-btn", E.onClick Subtract, P.aria_ "label" "decrement" ] [ "−" ]
-        , H.span_ [ P.class_ "counter-value", key_ (ms n) ] [ text (ms n) ]
-        , H.button_ [ P.class_ "counter-btn", E.onClick Add, P.aria_ "label" "increment" ] [ "+" ]
-        , H.button_ [ P.class_ "counter-reset", E.onClick ResetCounter ] [ "reset" ]
+-- A bowl of ramen and its toppings: one model, one update, one view.
+order :: Component Ctx () [Topping] OrderAction
+order = component [ Egg, Nori ] update view
+  where
+    update (Toggle topping) = this %= toggle topping
+
+    toggle topping picked
+      | topping `elem` picked = filter (/= topping) picked
+      | otherwise             = picked ++ [ topping ]
+
+    -- The same view, drawn on three screens. They share the model, so a
+    -- topping added on one is on all of them.
+    view picked =
+      H.div_ [ P.class_ "frames" ]
+        [ frame Browser picked
+        , frame Phone picked
+        , frame Desktop picked
         ]
+-- <<< order
 -----------------------------------------------------------------------------
--- Features -------------------------------------------------------------------------
+orderSource :: MisoString
+orderSource = """
+  data OrderAction = Toggle Topping
+
+  -- A bowl of ramen and its toppings: one model, one update, one view.
+  order :: Component Ctx () [Topping] OrderAction
+  order = component [ Egg, Nori ] update view
+    where
+      update (Toggle topping) = this %= toggle topping
+
+      toggle topping picked
+        | topping `elem` picked = filter (/= topping) picked
+        | otherwise             = picked ++ [ topping ]
+
+      -- The same view, drawn on three screens. They share the model, so a
+      -- topping added on one is on all of them.
+      view picked =
+        H.div_ [ P.class_ "frames" ]
+          [ frame Browser picked
+          , frame Phone picked
+          , frame Desktop picked
+          ]
+  """
 -----------------------------------------------------------------------------
+-- | A device around the order. The desktop one is not for sale yet
+-- (Lynxtron has not shipped), so it shows the order but takes no clicks.
+frame :: Screen -> [Topping] -> View Ctx () [Topping] OrderAction
+frame screen picked =
+  H.figure_ [ P.classes_ [ "frame", frameClass ] ]
+    [ H.div_ [ P.class_ "frame-chrome", P.aria_ "hidden" "true" ] chrome
+    , H.div_ [ P.class_ "frame-screen" ]
+        [ bowl picked
+        , H.p_ [ P.class_ "order-line" ] [ text (MS.intercalate " + " ("miso ramen" : map toppingName picked)) ]
+        , H.div_ [ P.class_ "order-toggles" ] (map chip toppings)
+        ]
+    ]
+  where
+    live = screen /= Desktop
+
+    frameClass :: MisoString
+    frameClass = case screen of
+      Browser -> "frame-browser"
+      Phone   -> "frame-phone"
+      Desktop -> "frame-desktop"
+
+    chrome = case screen of
+      Browser -> dots ++ [ H.span_ [ P.class_ "frame-url" ] [ "localhost:8000" ] ]
+      Phone   -> [ H.span_ [ P.class_ "frame-notch" ] [] ]
+      Desktop -> dots ++ [ H.span_ [ P.class_ "frame-url" ] [ "Lynxtron" ] ]
+
+    dots = [ H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] [], H.span_ [ P.class_ "dot" ] [] ]
+
+    chip topping =
+      H.button_
+        ( [ P.classList_ [ ("order-chip", True), ("on", topping `elem` picked) ]
+          , P.type_ "button"
+          , P.aria_ "pressed" (if topping `elem` picked then "true" else "false")
+          ]
+       ++ ( if live then [ E.onClick (Toggle topping) ] else [ P.disabled_ ] )
+        )
+        [ text (toppingName topping) ]
+-----------------------------------------------------------------------------
+-- | The Lynx team's post announcing Haskell support, as one line. The whole
+-- line is a link to the post on X.
+lynxQuote :: View Ctx props model action
+lynxQuote =
+  H.a_
+    [ P.class_ "lynx-quote"
+    , P.href_ "https://x.com/LynxJS_org/status/2094571507418837260"
+    , P.target_ "_blank", P.rel_ "noopener"
+    , P.aria_ "label" "Read the post from Lynx on X"
+    ]
+    [ H.img_
+        [ P.class_ "lynx-quote-avatar", P.src_ "/assets/lynx/lynx-avatar.jpg", P.alt_ ""
+        , P.width_ "40", P.height_ "40", P.loading_ "lazy"
+        ]
+    , H.span_ [ P.class_ "lynx-quote-body" ]
+        [ H.span_ [ P.class_ "lynx-quote-text" ]
+            [ "“Did you know? You can now build native mobile apps with Lynx in… "
+            , H.strong_ [] [ "Haskell" ], "! Thanks to Miso”"
+            ]
+        , H.span_ [ P.class_ "lynx-quote-who" ]
+            [ "Lynx", iconVerified, " @LynxJS_org · "
+            , H.time_ [ textProp "datetime" "2026-08-31" ] [ "August 31, 2026" ]
+            ]
+        ]
+    , H.span_ [ P.class_ "lynx-quote-x" ] [ iconX ]
+    ]
+-----------------------------------------------------------------------------
+-- What's in the bowl -------------------------------------------------------
+-----------------------------------------------------------------------------
+-- >>> features
 features :: Ctx -> View Ctx () () Nav
 features ctx =
   H.section_ [ P.class_ "features" ]
-    [ H.div_ [ P.class_ "section-head" ]
-        [ H.h2_ [] [ t ctx FeaturesTitle ]
-        , H.p_ [] [ t ctx FeaturesSubtitle ]
-        ]
-    , H.div_ [ P.class_ "feature-grid" ]
-        [ feature (text "◇") FeatVdom FeatVdomDesc (docsPage "view-dsl")
-        , feature (text "⧉") FeatComponents FeatComponentsDesc (docsPage "components")
-        , feature (text "⚛") FeatReact FeatReactDesc (docsPage "context")
-        , feature (text "</>") FeatDsl FeatDslDesc (docsPage "styles")
-        , feature (text "⇶") FeatEvents FeatEventsDesc (docsPage "events")
-        , feature (text "⟲") FeatSsr FeatSsrDesc (docsPage "html-and-prerendering")
-        , feature (text "⌁") FeatRouter FeatRouterDesc (docsPage "routing")
-        , feature (text "∞") FeatEffects FeatEffectsDesc (docsPage "effects")
-        , feature (text "⇅") FeatNet FeatNetDesc (docsPage "subscriptions")
-        , feature (text "{}") FeatFfi FeatFfiDesc (docsPage "javascript-edsl")
-        , feature (text "0") FeatZeroDeps FeatZeroDepsDesc (docsPage "installation")
-        , feature iconNative FeatNative FeatNativeDesc (nativePage "overview")
+    [ H.div_ [ P.class_ "features-bowl" ] [ bowl toppings ]
+    , sectionHead ctx "features :: Ctx -> View Ctx () () Nav" (Just featuresSource)
+        [ t ctx FeaturesTitle ] [ t ctx FeaturesSubtitle ]
+    , H.div_ [ P.class_ "ingredients" ]
+        [ ingredients "view" GroupView
+            [ (FeatVdom, FeatVdomDesc, docsPage "view-dsl")
+            , (FeatDsl, FeatDslDesc, docsPage "styles")
+            , (FeatSsr, FeatSsrDesc, docsPage "html-and-prerendering")
+            ]
+        , ingredients "update" GroupUpdate
+            [ (FeatEffects, FeatEffectsDesc, docsPage "effects")
+            , (FeatNet, FeatNetDesc, docsPage "subscriptions")
+            , (FeatFfi, FeatFfiDesc, docsPage "javascript-edsl")
+            ]
+        , ingredients "component" GroupComponent
+            [ (FeatComponents, FeatComponentsDesc, docsPage "components")
+            , (FeatReact, FeatReactDesc, docsPage "context")
+            , (FeatRouter, FeatRouterDesc, docsPage "routing")
+            ]
+        , ingredients "runtime" GroupRuntime
+            [ (FeatEvents, FeatEventsDesc, docsPage "events")
+            , (FeatNative, FeatNativeDesc, nativePage "overview")
+            , (FeatZeroDeps, FeatZeroDepsDesc, docsPage "installation")
+            ]
         ]
     ]
   where
-    feature glyph title desc route =
-      H.a_
-        [ P.class_ "feature", P.href_ (routeHref route), E.onClickPrevent (Go route) ]
-        [ H.span_ [ P.class_ "feature-glyph", P.aria_ "hidden" "true" ] [ glyph ]
-        , H.h3_ [] [ t ctx title ]
-        , H.p_ [] [ t ctx desc ]
+    -- the features are grouped by the part of a Component they belong to
+    ingredients name gloss items =
+      H.div_ [ P.class_ "ingredient-group" ]
+        [ H.h3_ [] [ H.code_ [] [ text name ] ]
+        , H.p_ [ P.class_ "ingredient-gloss" ] [ t ctx gloss ]
+        , H.ul_ [] (map ingredient items)
         ]
+
+    ingredient (title, desc, route) =
+      H.li_ []
+        [ H.a_
+            [ P.class_ "ingredient", P.href_ (routeHref route), E.onClickPrevent (Go route) ]
+            [ H.strong_ [] [ t ctx title ]
+            , H.span_ [] [ t ctx desc ]
+            ]
+        ]
+-- <<< features
+-----------------------------------------------------------------------------
+featuresSource :: MisoString
+featuresSource = """
+  features :: Ctx -> View Ctx () () Nav
+  features ctx =
+    H.section_ [ P.class_ "features" ]
+      [ H.div_ [ P.class_ "features-bowl" ] [ bowl toppings ]
+      , sectionHead ctx "features :: Ctx -> View Ctx () () Nav" (Just featuresSource)
+          [ t ctx FeaturesTitle ] [ t ctx FeaturesSubtitle ]
+      , H.div_ [ P.class_ "ingredients" ]
+          [ ingredients "view" GroupView
+              [ (FeatVdom, FeatVdomDesc, docsPage "view-dsl")
+              , (FeatDsl, FeatDslDesc, docsPage "styles")
+              , (FeatSsr, FeatSsrDesc, docsPage "html-and-prerendering")
+              ]
+          , ingredients "update" GroupUpdate
+              [ (FeatEffects, FeatEffectsDesc, docsPage "effects")
+              , (FeatNet, FeatNetDesc, docsPage "subscriptions")
+              , (FeatFfi, FeatFfiDesc, docsPage "javascript-edsl")
+              ]
+          , ingredients "component" GroupComponent
+              [ (FeatComponents, FeatComponentsDesc, docsPage "components")
+              , (FeatReact, FeatReactDesc, docsPage "context")
+              , (FeatRouter, FeatRouterDesc, docsPage "routing")
+              ]
+          , ingredients "runtime" GroupRuntime
+              [ (FeatEvents, FeatEventsDesc, docsPage "events")
+              , (FeatNative, FeatNativeDesc, nativePage "overview")
+              , (FeatZeroDeps, FeatZeroDepsDesc, docsPage "installation")
+              ]
+          ]
+      ]
+    where
+      -- the features are grouped by the part of a Component they belong to
+      ingredients name gloss items =
+        H.div_ [ P.class_ "ingredient-group" ]
+          [ H.h3_ [] [ H.code_ [] [ text name ] ]
+          , H.p_ [ P.class_ "ingredient-gloss" ] [ t ctx gloss ]
+          , H.ul_ [] (map ingredient items)
+          ]
+
+      ingredient (title, desc, route) =
+        H.li_ []
+          [ H.a_
+              [ P.class_ "ingredient", P.href_ (routeHref route), E.onClickPrevent (Go route) ]
+              [ H.strong_ [] [ t ctx title ]
+              , H.span_ [] [ t ctx desc ]
+              ]
+          ]
+  """
+-----------------------------------------------------------------------------
+-- The arcade: the examples, played in place -------------------------------
+-----------------------------------------------------------------------------
+arcadeSection :: Ctx -> View Ctx () () Nav
+arcadeSection ctx =
+  H.section_ [ P.class_ "ecosystem" ]
+    [ sectionHead ctx "arcade :: Component Ctx () (Maybe MisoString) ArcadeAction" (Just arcadeSource)
+        [ t ctx EcoTitle ] [ t ctx EcoSubtitle ]
+    , "arcade" +> arcade
+    , H.div_ [ P.class_ "eco-cta" ]
+        [ H.a_
+            [ P.classes_ [ "btn", "btn-ghost" ], P.href_ (routeHref Examples), E.onClickPrevent (Go Examples) ]
+            [ t ctx EcoAll, H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
+        ]
+    ]
+-----------------------------------------------------------------------------
+-- | The games on the shelf: those of the examples page that play well in a
+-- small frame, with the pointer or a finger.
+games :: [Example]
+games =
+  [ game
+  | (category, examples) <- catalogue
+  , category == ExCatGames
+  , game <- examples
+  , exName game `elem` shelf
+  , isJust (exLive game)
+  ]
+  where
+    shelf :: [MisoString]
+    shelf = [ "chess", "solitaire", "2048", "minesweeper", "sudoku", "tetris" ]
+-----------------------------------------------------------------------------
+-- >>> arcade
+data ArcadeAction = Insert MisoString | Eject
+
+-- The model is the name of the game in the machine, if there is one.
+arcade :: Component Ctx () (Maybe MisoString) ArcadeAction
+arcade = (component Nothing update view) { useContext = True }
+  where
+    update = \case
+      Insert name -> this .= Just name
+      Eject       -> this .= Nothing
+
+    view playing = vcontext $ \ctx ->
+      H.div_ [ P.class_ "arcade" ]
+        [ H.div_ [ P.class_ "arcade-screen" ]
+            [ arcadeScreen ctx [ game | game <- games, Just (exName game) == playing ] ]
+        , H.div_ [ P.class_ "arcade-shelf" ]
+            [ cartridge playing game | game <- games ]
+        ]
+-- <<< arcade
+-----------------------------------------------------------------------------
+arcadeSource :: MisoString
+arcadeSource = """
+  data ArcadeAction = Insert MisoString | Eject
+
+  -- The model is the name of the game in the machine, if there is one.
+  arcade :: Component Ctx () (Maybe MisoString) ArcadeAction
+  arcade = (component Nothing update view) { useContext = True }
+    where
+      update = \\case
+        Insert name -> this .= Just name
+        Eject       -> this .= Nothing
+
+      view playing = vcontext $ \\ctx ->
+        H.div_ [ P.class_ "arcade" ]
+          [ H.div_ [ P.class_ "arcade-screen" ]
+              [ arcadeScreen ctx [ game | game <- games, Just (exName game) == playing ] ]
+          , H.div_ [ P.class_ "arcade-shelf" ]
+              [ cartridge playing game | game <- games ]
+          ]
+  """
+-----------------------------------------------------------------------------
+-- | The screen: an invitation when the machine is empty, otherwise the game
+-- itself (its live demo, which is a miso app on its own page) with links to
+-- that page and to its source. The frame is only made once a game is
+-- picked, so the page loads none of them up front.
+arcadeScreen :: Ctx -> [Example] -> View Ctx () (Maybe MisoString) ArcadeAction
+arcadeScreen ctx = \case
+  (Example {..} : _) ->
+    vfrag
+      [ H.iframe_
+          [ P.class_ "arcade-frame", key_ exName
+          , P.src_ (maybe exRepo id exLive), P.title_ exName, P.loading_ "lazy"
+          ] []
+      , H.div_ [ P.class_ "arcade-bar" ]
+          [ H.span_ [ P.class_ "arcade-now" ] [ text exEmoji, " ", text exName ]
+          , H.a_ [ P.href_ (maybe exRepo id exLive), P.target_ "_blank", P.rel_ "noopener" ] [ iconExternal, t ctx ArcadeFull ]
+          , H.a_ [ P.href_ exRepo, P.target_ "_blank", P.rel_ "noopener" ] [ iconGitHub, t ctx ExSource ]
+          , H.button_ [ P.class_ "arcade-eject", P.type_ "button", E.onClick Eject ] [ t ctx ArcadeEject ]
+          ]
+      ]
+  [] ->
+    H.div_ [ P.class_ "arcade-idle" ]
+      [ H.p_ [ P.class_ "arcade-title" ] [ t ctx ArcadeIdleTitle ]
+      , H.p_ [] [ t ctx ArcadeIdleBody ]
+      ]
+-----------------------------------------------------------------------------
+cartridge :: Maybe MisoString -> Example -> View Ctx () (Maybe MisoString) ArcadeAction
+cartridge playing Example {..} =
+  H.button_
+    [ P.classList_ [ ("cartridge", True), ("in", inserted) ]
+    , P.type_ "button"
+    , P.aria_ "pressed" (if inserted then "true" else "false")
+    , E.onClick (if inserted then Eject else Insert exName)
+    ]
+    [ H.span_ [ P.class_ "cartridge-emoji", P.aria_ "hidden" "true" ] [ text exEmoji ]
+    , text exName
+    ]
+  where
+    inserted = playing == Just exName
 -----------------------------------------------------------------------------
 -- Timeline -----------------------------------------------------------------
 -----------------------------------------------------------------------------
 timeline :: Ctx -> View Ctx () () Nav
 timeline ctx =
   H.section_ [ P.class_ "timeline-section" ]
-    [ H.div_ [ P.class_ "section-head" ]
-        [ H.h2_ [] [ t ctx TimelineTitle ]
-        , H.p_ [] [ t ctx TimelineSubtitle ]
-        ]
+    [ sectionHead ctx "timeline :: Ctx -> View Ctx () () Nav" Nothing
+        [ t ctx TimelineTitle ] [ t ctx TimelineSubtitle ]
     , H.div_ [ P.class_ "timeline" ]
         [ item "2016" "Launched"
             [ dlink (docsPage "view-dsl") "Virtual DOM"
             , dlink (docsPage "events") "Event delegation"
             , dlink (docsPage "html-and-prerendering") "Hydration"
             ]
-        , milestone "8 years in production"
+        , milestone "2016 to 2024: eight years in production"
         , item "2024" "Components"
             [ dlink (docsPage "installation") "Web Assembly"
             , dlink (docsPage "internals") "TypeScript"
@@ -544,51 +940,6 @@ timeline ctx =
     dlink route label =
       H.a_ [ P.href_ (routeHref route), E.onClickPrevent (Go route) ] [ label ]
 -----------------------------------------------------------------------------
--- A word from the Lynx team ------------------------------------------------------
------------------------------------------------------------------------------
--- | The Lynx team's post announcing Haskell support, rendered as a card.
--- The whole card is one link to the post on X.
-tweetSection :: Ctx -> View Ctx () () Nav
-tweetSection ctx =
-  H.section_ [ P.class_ "tweet-section" ]
-    [ H.div_ [ P.class_ "section-head" ]
-        [ H.h2_ [] [ t ctx TweetTitle, " 🔓" ]
-        , H.p_ []
-            [ t ctx TweetSubtitle, " "
-            , H.a_ [ P.class_ "pillar-inline-link", P.href_ "https://lynxjs.org", P.target_ "_blank", P.rel_ "noopener" ] [ "LynxJS.org" ]
-            ]
-        ]
-    , H.a_
-        [ P.class_ "tweet-card"
-        , P.href_ tweetUrl
-        , P.target_ "_blank", P.rel_ "noopener"
-        , P.aria_ "label" "Read the post from Lynx on X"
-        ]
-        [ H.div_ [ P.class_ "tweet-head" ]
-            [ H.img_
-                [ P.class_ "tweet-avatar", P.src_ "/assets/lynx/lynx-avatar.jpg", P.alt_ ""
-                , P.width_ "48", P.height_ "48", P.loading_ "lazy"
-                ]
-            , H.div_ [ P.class_ "tweet-who" ]
-                [ H.span_ [ P.class_ "tweet-name" ] [ "Lynx", iconVerified ]
-                , H.span_ [ P.class_ "tweet-handle" ] [ "@LynxJS_org" ]
-                ]
-            , H.span_ [ P.class_ "tweet-x" ] [ iconX ]
-            ]
-        , H.p_ [ P.class_ "tweet-body" ]
-            [ "Did you know? You can now build native mobile apps with Lynx in… "
-            , H.strong_ [] [ "Haskell" ], "!"
-            ]
-        , H.p_ [ P.class_ "tweet-body" ] [ "Thanks to Miso 🍜" ]
-        , H.div_ [ P.class_ "tweet-foot" ]
-            [ H.time_ [ textProp "datetime" "2026-08-31" ] [ "August 31, 2026" ]
-            , H.span_ [ P.class_ "tweet-cta" ] [ "View on X", H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
-            ]
-        ]
-    ]
-  where
-    tweetUrl = "https://x.com/LynxJS_org/status/2094571507418837260"
------------------------------------------------------------------------------
 -- Generative AI ----------------------------------------------------------------------
 -----------------------------------------------------------------------------
 aiSection :: Ctx -> View Ctx () () Nav
@@ -613,31 +964,3 @@ aiSection ctx =
         ]
     ]
 -----------------------------------------------------------------------------
--- Ecosystem strip --------------------------------------------------------------------
------------------------------------------------------------------------------
-ecosystem :: Ctx -> View Ctx () () Nav
-ecosystem ctx =
-  H.section_ [ P.class_ "ecosystem" ]
-    [ H.div_ [ P.class_ "section-head" ]
-        [ H.h2_ [] [ t ctx EcoTitle, " 🔋" ]
-        , H.p_ [] [ t ctx EcoSubtitle ]
-        ]
-    , H.div_ [ P.class_ "eco-marquee" ]
-        [ H.div_ [ P.class_ "eco-track" ] (map chip (chips ++ chips)) ]
-    , H.div_ [ P.class_ "eco-cta" ]
-        [ H.a_
-            [ P.classes_ [ "btn", "btn-ghost" ], P.href_ (routeHref Examples), E.onClickPrevent (Go Examples) ]
-            [ t ctx EcoAll, H.span_ [ P.class_ "btn-arrow" ] [ "→" ] ]
-        ]
-    ]
-  where
-    chip (emoji, name) =
-      H.a_
-        [ P.class_ "eco-chip", P.href_ ("https://github.com/haskell-miso/" <> name)
-        , P.target_ "_blank", P.rel_ "noopener" ]
-        [ H.span_ [] [ text emoji ], text name ]
-    chips =
-      [ ("♟️", "chess"), ("🃏", "solitaire"), ("🕹️", "flatris"), ("🔢", "2048"), ("👾", "space-invaders")
-      , ("✅", "todo-mvc"), ("🖌️", "canvas2d"), ("🧊", "three-miso"), ("📊", "chartjs"), ("💅", "miso.ui")
-      , ("🐈", "miso-lynx"), ("🌐", "router"), ("⚡", "websocket"), ("📷", "camera"), ("🍄", "mario")
-      ]

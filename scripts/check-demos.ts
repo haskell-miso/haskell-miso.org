@@ -1,6 +1,7 @@
 // Verifies that every demo's displayed source (the `<name>Source` multiline
 // string) is exactly the code that runs (between `-- >>> <name>` and
-// `-- <<< <name>` markers) in shared/Site/Demos.hs.
+// `-- <<< <name>` markers) in shared/Site/Demos.hs, and the same for the
+// sources the landing page (shared/Site/Home.hs) opens its sections to.
 //
 // The running code may branch on `__MHS__` for the MicroHs build; the
 // displayed source is the GHC branch, so `__MHS__` is taken as undefined.
@@ -8,8 +9,9 @@
 //   bun scripts/check-demos.ts
 import { readFileSync } from "fs";
 
-const file = readFileSync(new URL("../shared/Site/Demos.hs", import.meta.url), "utf8");
-const lines = file.split("\n");
+const files = ["../shared/Site/Demos.hs", "../shared/Site/Home.hs"];
+let file = "";
+let lines: string[] = [];
 
 function region(name: string): string {
   const start = lines.indexOf(`-- >>> ${name}`);
@@ -55,8 +57,11 @@ function multiline(name: string): string {
     .trimEnd();
 }
 
-const names = [...file.matchAll(/^-- >>> (\w+)$/gm)].map((m) => m[1]);
 let ok = true;
+for (const path of files) {
+file = readFileSync(new URL(path, import.meta.url), "utf8");
+lines = file.split("\n");
+const names = [...file.matchAll(/^-- >>> (\w+)$/gm)].map((m) => m[1]);
 for (const name of names) {
   const a = region(name);
   const b = multiline(name);
@@ -70,5 +75,6 @@ for (const name of names) {
   } else {
     console.log(`✓ ${name}`);
   }
+}
 }
 process.exit(ok ? 0 : 1);

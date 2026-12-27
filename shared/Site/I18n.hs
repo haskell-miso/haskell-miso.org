@@ -27,6 +27,13 @@ data Key
   = NavDocs | NavBlog | NavExamples | NavUI | NavTry | NavLegacy | NavSearch | NavLanguage | NavTheme | NavGitHub | NavMenu
   -- hero
   | HeroEyebrow | HeroTitle | HeroSubtitle | HeroGetStarted | HeroGitHub | HeroDrag
+  | HeroProgramNote | HeroPlayground
+  -- the loop traced under the hero's counter
+  | LoopLabel | LoopHint | LoopDone
+  -- section heads
+  | SourceToggle
+  -- one component, every screen
+  | TargetsTitle | TargetsSubtitle
   -- platform pillars
   | PillarWeb | PillarWebDesc | PillarMobile | PillarMobileDesc | PillarMobileDescEnd | PillarMobileSee | PillarMobileSeeEnd | PillarDesktop | PillarDesktopDesc | PillarComingSoon
   -- code section
@@ -38,6 +45,7 @@ data Key
   | FeatFfi | FeatFfiDesc | FeatNative | FeatNativeDesc
   | FeatReact | FeatReactDesc | FeatNet | FeatNetDesc
   | FeatDsl | FeatDslDesc | FeatZeroDeps | FeatZeroDepsDesc
+  | GroupView | GroupUpdate | GroupComponent | GroupRuntime
   -- anatomy (scroll scene)
   | AnatTitle | AnatSubtitle | AnatHint | AnatMain | AnatBg | AnatApp
   | AnatStage1 | AnatStage2 | AnatStage3 | AnatStage4 | AnatStage5
@@ -49,6 +57,8 @@ data Key
   | TweetTitle | TweetSubtitle
   -- ecosystem strip
   | EcoTitle | EcoSubtitle | EcoAll
+  -- the arcade
+  | ArcadeIdleTitle | ArcadeIdleBody | ArcadeFull | ArcadeEject
   -- footer
   | FooterTagline | FooterDocs | FooterCommunity | FooterMore | FooterLicense
   -- docs
@@ -114,6 +124,14 @@ en = \case
   HeroGetStarted -> "Get started"
   HeroGitHub -> "View on GitHub"
   HeroDrag -> "Move your pointer"
+  HeroProgramNote -> "The code above is what runs under it. Change it in the"
+  HeroPlayground -> "playground"
+  LoopLabel -> "The last trip round the loop: action, update, model, view"
+  LoopHint -> "Press a button and watch it go round the loop."
+  LoopDone -> "The action ran update, update made a new model, and view drew it."
+  SourceToggle -> "view source"
+  TargetsTitle -> "One component, every screen"
+  TargetsSubtitle -> "Order a bowl. The three screens below are one component drawn three times, so they can never disagree. On a phone, Lynx draws the same view with native widgets."
   PillarWeb -> "Web"
   PillarWebDesc -> "Compile to WebAssembly or JavaScript. Virtual DOM, event delegation, hydration and server-side rendering out of the box."
   PillarMobile -> "Mobile"
@@ -127,7 +145,7 @@ en = \case
   CodeTitle -> "Your first miso application"
   CodeSubtitle -> "A model, an update function and a view. That is a Component, and a whole application."
   CodeLive -> "Live"
-  FeaturesTitle -> "What's in the box"
+  FeaturesTitle -> "What's in the bowl"
   FeaturesSubtitle -> "miso borrows the best ideas from React and Elm and gives them Haskell types."
   FeatVdom -> "Virtual DOM"
   FeatVdomDesc -> "A keyed diffing algorithm patches only what changed. Fragments, keyed lists and lifecycle hooks included."
@@ -153,6 +171,10 @@ en = \case
   FeatDslDesc -> "Typed combinators for every HTML, SVG and MathML element, plus a structured CSS DSL with keyframes and media queries."
   FeatZeroDeps -> "0-dependency"
   FeatZeroDepsDesc -> "miso only depends on GHC boot packages that are delivered with the compiler distribution itself."
+  GroupView -> "What the user sees, as a pure function of the model."
+  GroupUpdate -> "What happens next: a new model, and the effects to schedule."
+  GroupComponent -> "A model, an update and a view, packaged to nest and reuse."
+  GroupRuntime -> "What miso does with them, in the browser and on a phone."
   AnatTitle -> "Anatomy of a native miso app"
   AnatSubtitle -> "Keep scrolling and the phone comes apart into the dual-thread architecture that runs miso on iOS and Android."
   AnatHint -> "scroll"
@@ -171,7 +193,11 @@ en = \case
   TweetSubtitle -> "Native mobile ready via"
   TimelineSubtitle -> "From launch in 2016 to native mobile apps and React-style primitives today."
   EcoTitle -> "Batteries included"
-  EcoSubtitle -> "Games, browser API demos, integrations and libraries, all written in miso."
+  EcoSubtitle -> "Games, browser API demos, integrations and libraries, all written in miso. A few of the games are on the shelf: pick one and play it here."
+  ArcadeIdleTitle -> "Insert cartridge"
+  ArcadeIdleBody -> "Every game on the shelf is a miso app. Pick one and it runs right here."
+  ArcadeFull -> "Full screen"
+  ArcadeEject -> "Eject"
   EcoAll -> "Browse all examples"
   FooterTagline -> "A tasty Haskell UI framework for web, mobile and desktop."
   FooterDocs -> "Documentation"

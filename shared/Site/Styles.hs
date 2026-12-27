@@ -114,9 +114,11 @@ motionSheet = sheet_
       [ from_ [ boxShadow "0 0 0 0 var(--accent-glow)" ]
       , to_   [ boxShadow "0 0 0 10px transparent" ]
       ]
-  , keyframes_ "marquee"
-      [ from_ [ transforms [ translateX (pct 0) ] ]
-      , to_   [ transforms [ translateX (pct (-50)) ] ]
+    -- steam off the bowl ('Site.Bowl'): rises and thins out
+  , keyframes_ "steam"
+      [ from_ [ opacity 0, transforms [ translateY (px 8) ] ]
+      , at (pct 40) [ opacity 0.9 ]
+      , to_ [ opacity 0, transforms [ translateY (px (-10)) ] ]
       ]
   , keyframes_ "spin"
       [ from_ [ transforms [ rotate (deg 0) ] ]
@@ -184,8 +186,15 @@ motionSheet = sheet_
   , selector_ ".counter-btn:active"   [ transforms [ scale 0.92 ] ]
   , selector_ ".counter-value"        [ animation ("pop 260ms " <> easeOut) ]
   , selector_ ".demo-dot"             [ animation "ping 1.8s ease-out infinite" ]
-  , selector_ ".eco-track"            [ animation "marquee 48s linear infinite" ]
-  , selector_ ".eco-marquee:hover .eco-track" [ animationPlayState "paused" ]
+  , selector_ ".steam"                [ animation "steam 4.2s ease-in-out infinite" ]
+  , selector_ ".steam-2"              [ animationDelay (s (-1.4)) ]
+  , selector_ ".steam-3"              [ animationDelay (s (-2.8)) ]
+  , selector_ ".hero-program"         [ animation ("rise " <> slow <> " " <> easeOut <> " both"), animationDelay (ms 300) ]
+  , selector_ ".order-chip, .cartridge, .ingredient strong, .source summary, .lynx-quote"
+      [ transition ("transform " <> fast <> " " <> easeOut <> ", color " <> fast <> " " <> easeOut <> ", background-color " <> fast <> " " <> easeOut <> ", border-color " <> fast <> " " <> easeOut <> ", box-shadow " <> fast <> " " <> easeOut) ]
+  , selector_ ".order-chip:active, .cartridge:active" [ transforms [ scale 0.96 ] ]
+  , selector_ ".cartridge.in"         [ transforms [ translateY (px 3) ] ]
+  , selector_ ".lynx-quote:hover"     [ transforms [ translateY (px (-2)) ] ]
   , selector_ ".anchor-link"          [ transition_ "opacity" fast easeOut ]
   , selector_ ".lang-btn .icon:last-child" [ transition_ "transform" fast easeOut ]
   , selector_ ".lang-menu.open .lang-btn .icon:last-child" [ transforms [ rotate (deg 180) ] ]

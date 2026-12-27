@@ -63,6 +63,7 @@ common shared-modules
     Site
     Site.Anatomy
     Site.Blog
+    Site.Bowl
     Site.Demos
     Site.Docs
     Site.Docs.Cli
