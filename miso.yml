@@ -1,0 +1,20 @@
+# The client of haskell-miso.org for the miso CLI (https://cli.haskell-miso.org),
+# which builds it with MicroHs and emscripten instead of GHC:
+#
+#   miso build      compile client/ and shared/ to WebAssembly, in public/
+#   miso watch      type check on every change
+#
+# The site that is deployed is still the GHC build (see the Makefile): the
+# pages are prerendered by GHC with miso's ssr flag, which this file does
+# not do. CI builds this on every pull request (haskell-miso/setup-miso).
+name: haskell-miso-website
+version: 2.0.0.0
+synopsis: https://haskell-miso.org
+license: BSD-3-Clause
+main: Main
+source-dirs: [client, shared]
+target: browser
+mhs-options: [-XCPP]
+dependencies:
+  - miso
+  - containers
