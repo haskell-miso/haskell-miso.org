@@ -1240,7 +1240,7 @@ button.pillar-link {
   .hero-logo { width: 124px; height: 124px; }
   .hero-eyebrow { margin-top: 22px; }
   .hero-eyebrow::before { display: none; }
-  .hero-title { font-size: clamp(2.5rem, 4.1vw, 3.5rem); }
+  .hero-title { max-width: none; font-size: clamp(2.5rem, 4.1vw, 3.5rem); }
   .hero-subtitle { margin-left: 0; font-size: 1.08rem; }
   .hero-actions { justify-content: flex-start; }
   .hero-install { min-width: 0; width: 100%; max-width: 560px; }
@@ -1344,6 +1344,8 @@ button.pillar-link {
   height: min(72vh, 620px); border-radius: 12px; border: 1px solid #29251f;
   background: #0a0908 radial-gradient(ellipse at 50% 40%, rgba(255, 184, 74, 0.1), transparent 65%);
 }
+/* an empty machine is shorter; it grows when a game goes in */
+.arcade-screen:has(.arcade-idle) { height: 300px; }
 .arcade-frame { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
 .arcade-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px;
