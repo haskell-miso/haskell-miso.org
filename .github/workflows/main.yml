@@ -11,18 +11,40 @@ permissions:
   id-token: write
 
 jobs:
+  # The site that is deployed: the client built with MicroHs (mhs) by the
+  # miso CLI, and the pages prerendered by GHC.  setup-miso installs the CLI
+  # (and emscripten, for the browser target of miso.yml) and runs
+  # `miso build`, which writes public/index.js next to a copy of static/.
+  # The prerender then stamps every page with a hash of that index.js.
   build:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build the client using the miso CLI (MicroHs)
+        uses: haskell-miso/setup-miso@v1
+
+      - name: Copy the assets
+        run: cp -r assets public/assets
+
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build using Nix
-        run: nix develop .#wasm --command bash -c "make all prerender"
+      - name: Prerender using Nix (GHC)
+        run: make prerender
+
+      - name: Report the payload size
+        run: |
+          raw=$(wc -c < public/index.js)
+          gz=$(gzip -9 -c public/index.js | wc -c)
+          {
+            echo "### MicroHs payload"
+            echo "| file | bytes | gzip -9 |"
+            echo "| --- | --- | --- |"
+            echo "| public/index.js | $raw | $gz |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -79,18 +101,20 @@ jobs:
           report=${report//$'\n'/'%0A'}
           echo "::error title=Broken links::${report}"
 
-  # The client built with MicroHs (mhs) instead of GHC, by the miso CLI:
-  # setup-miso installs the CLI (and emscripten, for the browser target of
-  # miso.yml) and runs `miso build`. No nix and no GHC. Does not block
-  # deploy, which ships the GHC WebAssembly build of the job above.
-  build-mhs:
+  # The same site built with the GHC WebAssembly backend, which was the
+  # deployed build before MicroHs.  Does not block deploy.
+  build-wasm:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build using the miso CLI (MicroHs)
-        uses: haskell-miso/setup-miso@v1
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build using Nix
+        run: nix develop .#wasm --command bash -c "make all prerender"
 
   deploy:
     if: github.ref == 'refs/heads/new-site'

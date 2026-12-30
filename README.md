@@ -74,7 +74,7 @@ Docs pages run their examples next to their source. <code>bun scripts/check-demo
 <td width="33%" valign="top">
 <img src=".github/readme/icons/shield.svg" width="30" height="30" alt=""><br>
 <b>Checked in CI</b><br>
-Every pull request runs the demo check, a MicroHs build with the <a href="https://github.com/haskell-miso/setup-miso">miso CLI</a>, and a <a href="https://lychee.cli.rs">lychee</a> check of the built site's links, pages, assets and <code>#anchors</code>. The live site is checked weekly too, and failures open a <code>broken-links</code> issue.
+Every pull request runs the demo check, the MicroHs build with the <a href="https://github.com/haskell-miso/setup-miso">miso CLI</a> that is deployed, a GHC WebAssembly build, and a <a href="https://lychee.cli.rs">lychee</a> check of the built site's links, pages, assets and <code>#anchors</code>. The live site is checked weekly too, and failures open a <code>broken-links</code> issue.
 </td>
 </tr>
 </table>
@@ -139,7 +139,9 @@ make serve    # http://localhost:8080
 ## Deploying
 
 Pushes to `new-site` build the site and deploy it to GitHub Pages
-(`.github/workflows/main.yml`). `public/` is a plain static site, and every
+(`.github/workflows/main.yml`): the client is built with MicroHs by the
+[miso CLI](https://cli.haskell-miso.org) (`miso.yml`), and the pages are
+prerendered by GHC (`make prerender`). `public/` is a plain static site, and every
 route is a real directory with an `index.html`, so any static file server
 works:
 
