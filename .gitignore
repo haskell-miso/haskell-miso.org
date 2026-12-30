@@ -7,3 +7,10 @@ all.js
 *~
 .mcabal/
 .emcache/
+
+# the miso CLI (miso.yml)
+.miso/
+.mhscache
+.miso-build.log
+dist/
+dist-mcabal/
